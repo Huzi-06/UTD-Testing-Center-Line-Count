@@ -33,6 +33,8 @@
            text-align:left; font-size:.8rem; line-height:1.6; color:var(--soft); }
   #wait { font-weight:700; font-size:1.15rem; margin:0 0 1rem; }
   #hours { text-align:center; margin:1.25rem 1rem 0; color:var(--soft); }
+  #official-hours { text-align:center; margin:.35rem 1rem 0; font-size:.85rem; }
+  #official-hours a { color:var(--soft); text-underline-offset:.15rem; }
   button:disabled { opacity:.5; cursor:not-allowed; }
 </style>
 </head>
@@ -46,6 +48,7 @@
     <div id="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </section>
   <p id="hours">Today’s hours: Checking…</p>
+  <p id="official-hours"><a href="https://teachinginnovation.utdallas.edu/students/testing/">View official Testing Center hours</a></p>
   <h2 id="prompt">Checking reporting hours…</h2>
   <div class="choices">
     <button class="none" data-size="none" disabled>No line<small>Walk right in</small></button>
@@ -86,7 +89,7 @@ async function load() {
     });
     if (!s.open) {
       $("msg").textContent = "";
-      return show("Testing center closed", "Reports open during today’s center hours.", "", 0);
+      return show("Testing center closed", s.next_opening || "Check the official Testing Center hours.", "", 0);
     }
     if (!s.size) return show("No recent data", "No reports in the last 20 minutes.", "", 0);
     const [title, cls, bars] = levels[s.size];

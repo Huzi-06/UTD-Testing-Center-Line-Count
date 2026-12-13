@@ -70,6 +70,7 @@ public class LineController {
         result.put("total", reports.size());
         result.put("open", Hours.isOpen(current));
         result.put("today_hours", Hours.display(current.toLocalDate()));
+        if (!Hours.isOpen(current)) result.put("next_opening", Hours.nextOpeningDisplay(current));
         if (best != null) result.put("minutes_ago", (now - newest.get(best)) / 60_000);
         return result;
     }
