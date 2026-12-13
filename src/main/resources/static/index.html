@@ -18,6 +18,10 @@
   #panel { order:-1; background:var(--c); color:#fff; text-align:center; padding:2rem 1.25rem 2.5rem; border-radius:0 0 2.5rem 2.5rem; }
   #now { font-size:3.5rem; font-weight:900; line-height:1; margin:0; }
   #when { margin:.75rem 0 1.5rem; }
+  #panel.closed { padding:1.5rem 1rem 1.75rem; }
+  #panel.closed #now { font-size:clamp(2rem,8vw,2.5rem); line-height:1.1; }
+  #panel.closed #when { margin:.6rem 0 0; }
+  #panel.closed #wait, #panel.closed #meter { display:none; }
   #meter { display:flex; justify-content:center; gap:.75rem; }
   #meter span { width:1.1rem; height:1.1rem; border-radius:50%; border:2px solid #fff; }
   #meter span.on { background:#fff; }
@@ -95,7 +99,7 @@ async function load() {
     });
     if (!s.open) {
       $("msg").textContent = "";
-      return show("Testing center closed", s.next_opening || "Check the official Testing Center hours.", "", 0);
+      return show("Testing center closed", s.next_opening || "Check the official Testing Center hours.", "closed", 0);
     }
     if (!s.size) return show("No reports yet today", "Be the first to report what you see.", "", 0);
     const [title, cls, bars] = levels[s.size];
