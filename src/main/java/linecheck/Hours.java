@@ -20,6 +20,9 @@ final class Hours {
         if (day.equals(LocalDate.of(2026, 12, 16))) {
             return new Window(LocalTime.of(8, 30), LocalTime.of(21, 0));
         }
+        if (day.equals(LocalDate.of(2026, 12, 5)) || day.equals(LocalDate.of(2026, 12, 12))) {
+            return new Window(LocalTime.of(9, 0), LocalTime.of(17, 0));
+        }
 
         return switch (day.getDayOfWeek()) {
             case MONDAY, TUESDAY, THURSDAY, FRIDAY -> new Window(LocalTime.of(8, 30), LocalTime.of(21, 0));

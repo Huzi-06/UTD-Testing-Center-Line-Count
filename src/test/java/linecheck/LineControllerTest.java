@@ -33,14 +33,14 @@ class LineControllerTest {
 
     @Test
     void closesAtAssignedTimeAndClearsReportsForNextOpenDay() {
-        AdjustableClock clock = new AdjustableClock("2026-12-12T18:59:00Z"); // Saturday 12:59 CT
+        AdjustableClock clock = new AdjustableClock("2026-12-12T22:59:00Z"); // Saturday 4:59 CT
         LineController controller = new LineController(clock);
 
         assertEquals(HttpStatus.OK, controller.report(new LineController.Report("under20"), "student").getStatusCode());
         assertEquals(1, controller.status().get("total"));
-        assertEquals("9:00 AM–1:00 PM CT", controller.status().get("today_hours"));
+        assertEquals("9:00 AM–5:00 PM CT", controller.status().get("today_hours"));
 
-        clock.set("2026-12-12T19:00:00Z"); // closing time
+        clock.set("2026-12-12T23:00:00Z"); // closing time
         assertEquals(HttpStatus.FORBIDDEN, controller.report(new LineController.Report("none"), "other").getStatusCode());
         assertEquals(false, controller.status().get("open"));
         assertEquals(0, controller.status().get("total"));

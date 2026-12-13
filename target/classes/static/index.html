@@ -29,7 +29,8 @@
   button small { margin-left:auto; font-weight:400; color:var(--soft); }
   button:focus-visible, button:hover { outline:3px solid var(--c); }
   #msg { text-align:center; min-height:1.5rem; font-weight:600; }
-  footer { margin-top:auto; padding:1rem 1.5rem; text-align:center; font-size:.8rem; color:var(--soft); }
+  footer { margin: auto 1.25rem 0; padding: 1rem 0 1.5rem; border-top: 1px solid var(--tile);
+           text-align:left; font-size:.8rem; line-height:1.6; color:var(--soft); }
   #wait { font-weight:700; font-size:1.15rem; margin:0 0 1rem; }
   #hours { text-align:center; margin:1.25rem 1rem 0; color:var(--soft); }
   button:disabled { opacity:.5; cursor:not-allowed; }
@@ -53,7 +54,7 @@
     <button class="over50" data-size="over50" disabled>Very long<small>More than 50</small></button>
   </div>
   <p id="msg" role="status"></p>
-  <footer>Unofficial student project, not run by UT Dallas. Reports come from students and aren’t verified. Wait times are estimates, not measurements.</footer>
+  <footer>This is an independent student project and is not affiliated with or operated by UT Dallas. Line reports are submitted by students and have not been independently verified. Wait times are estimates and may differ from actual conditions.</footer>
 </main>
 <script>
 const levels = { none:["No line","none",1], under20:["Short line","under20",2],
