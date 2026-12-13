@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "build": "mvn -q clean package",
+    "start": "node scripts/start.mjs",
+    "test:neon": "node scripts/test-neon.mjs"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23"
+  }
+}

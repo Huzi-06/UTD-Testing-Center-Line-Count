@@ -66,6 +66,12 @@ const $ = id => document.getElementById(id);
 // Assumes all 300 seats are full and an exam takes 60 to 90 minutes: 3.3 to 5 people get in per minute.
 const waits = { none:"No wait expected", under20:"Rough wait: under 6 minutes",
                 "20to50":"Rough wait: 4 to 15 minutes", over50:"Rough wait: 10 minutes or more" };
+function ageText(minutes) {
+  if (!minutes) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  return `about ${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+}
 function show(title, note, cls, bars) {
   $("now").textContent = title;
   $("when").textContent = note;
@@ -85,16 +91,18 @@ async function load() {
       const small = b.querySelector("small");
       small.dataset.text ??= small.textContent;
       const n = s.counts[b.dataset.size] || 0;
-      small.textContent = small.dataset.text + (n ? ` (${n} ${n === 1 ? "report" : "reports"})` : "");
+      small.textContent = small.dataset.text + (n ? ` (${n} ${n === 1 ? "report" : "reports"} today)` : "");
     });
     if (!s.open) {
       $("msg").textContent = "";
       return show("Testing center closed", s.next_opening || "Check the official Testing Center hours.", "", 0);
     }
-    if (!s.size) return show("No recent data", "No reports in the last 20 minutes.", "", 0);
+    if (!s.size) return show("No reports yet today", "Be the first to report what you see.", "", 0);
     const [title, cls, bars] = levels[s.size];
-    const ago = s.minutes_ago ? `${s.minutes_ago} min ago` : "just now";
-    show(title, `${s.counts[s.size]} of ${s.total} recent reports, latest ${ago}`, cls, bars);
+    const ago = ageText(s.minutes_ago);
+    const note = `Reported ${ago} · ${s.total} ${s.total === 1 ? "report" : "reports"} today`
+      + (s.minutes_ago >= 60 ? " · May be outdated" : "");
+    show(title, note, cls, bars);
     $("wait").textContent = waits[s.size];
   } catch {
     $("prompt").textContent = "Reporting unavailable";

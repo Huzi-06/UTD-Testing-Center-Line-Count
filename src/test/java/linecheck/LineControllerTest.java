@@ -5,10 +5,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.UUID;
+import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 class LineControllerTest {
+    private static JdbcTemplate database() {
+        JdbcDataSource dataSource = new JdbcDataSource();
+        dataSource.setURL("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1");
+        return new JdbcTemplate(dataSource);
+    }
+
+    private static LineController controller(AdjustableClock clock) {
+        return new LineController(new ReportStore(database()), clock);
+    }
+
     private static class AdjustableClock extends Clock {
         private Instant instant;
         private final ZoneId zone;
@@ -34,7 +47,7 @@ class LineControllerTest {
     @Test
     void closesAtAssignedTimeAndClearsReportsForNextOpenDay() {
         AdjustableClock clock = new AdjustableClock("2026-12-12T22:59:00Z"); // Saturday 4:59 CT
-        LineController controller = new LineController(clock);
+        LineController controller = controller(clock);
 
         assertEquals(HttpStatus.OK, controller.report(new LineController.Report("under20"), "student").getStatusCode());
         assertEquals(1, controller.status().get("total"));
@@ -60,7 +73,7 @@ class LineControllerTest {
     @Test
     void respectsSpecialClosureAndWednesdayOpening() {
         AdjustableClock clock = new AdjustableClock("2026-12-16T20:59:00Z"); // Wednesday 2:59 CT
-        LineController controller = new LineController(clock);
+        LineController controller = controller(clock);
         assertEquals(true, controller.status().get("open")); // finals extension
         clock.set("2026-12-17T15:00:00Z"); // winter break
         assertEquals(false, controller.status().get("open"));
@@ -80,5 +93,45 @@ class LineControllerTest {
         assertEquals("9:00 AM–5:00 PM CT", Hours.display(java.time.LocalDate.of(2026, 10, 10)));
         assertEquals("8:30 AM–9:00 PM CT", Hours.display(java.time.LocalDate.of(2026, 12, 9)));
         assertEquals("Closed today", Hours.display(java.time.LocalDate.of(2026, 9, 7)));
+    }
+
+    @Test
+    void reportsSurviveControllerRestartButDisappearAfterLocalDayChanges() {
+        JdbcTemplate database = database();
+        AdjustableClock clock = new AdjustableClock("2026-12-14T15:00:00Z"); // Monday 9:00 CT
+        String browserId = UUID.randomUUID().toString();
+        LineController first = new LineController(new ReportStore(database), clock);
+        assertEquals(HttpStatus.OK, first.report(new LineController.Report("under20"), browserId).getStatusCode());
+
+        LineController restarted = new LineController(new ReportStore(database), clock);
+        assertEquals(1, restarted.status().get("total"));
+        assertEquals("under20", restarted.status().get("size"));
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS,
+                restarted.report(new LineController.Report("none"), browserId).getStatusCode());
+
+        clock.set("2026-12-14T16:00:00Z");
+        assertEquals(1, restarted.status().get("total"));
+        assertEquals("under20", restarted.status().get("size"));
+        assertEquals(60L, restarted.status().get("minutes_ago"));
+        assertNotNull(new ReportStore(database).lastReportAt(clock.instant().atZone(Hours.ZONE).toLocalDate(), browserId));
+
+        clock.set("2026-12-15T15:00:00Z");
+        assertEquals(0, restarted.status().get("total"));
+        assertNull(restarted.status().get("size"));
+        assertNull(new ReportStore(database).lastReportAt(java.time.LocalDate.of(2026, 12, 14), browserId));
+    }
+
+    @Test
+    void newestReportSetsHeadlineWhileAllTodaysReportsRemainCounted() {
+        AdjustableClock clock = new AdjustableClock("2026-12-14T15:00:00Z");
+        LineController controller = controller(clock);
+        assertEquals(HttpStatus.OK, controller.report(new LineController.Report("none"), UUID.randomUUID().toString()).getStatusCode());
+        assertEquals(HttpStatus.OK, controller.report(new LineController.Report("none"), UUID.randomUUID().toString()).getStatusCode());
+
+        clock.set("2026-12-14T16:00:00Z");
+        assertEquals(HttpStatus.OK, controller.report(new LineController.Report("over50"), UUID.randomUUID().toString()).getStatusCode());
+        assertEquals("over50", controller.status().get("size"));
+        assertEquals(3, controller.status().get("total"));
+        assertEquals(2, ((java.util.Map<?, ?>) controller.status().get("counts")).get("none"));
     }
 }
