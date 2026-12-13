@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 public class LineController {
     private static final Set<String> SIZES = Set.of("none", "under20", "20to50", "over50");
     private static final long FRESH = Duration.ofMinutes(20).toMillis();
-    private static final long COOLDOWN = Duration.ofMinutes(2).toMillis();
+    private static final long COOLDOWN = Duration.ofSeconds(15).toMillis();
 
     record Report(String size) {}
     record Entry(String size, long at) {}
