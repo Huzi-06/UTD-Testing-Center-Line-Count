@@ -30,6 +30,7 @@
   button:focus-visible, button:hover { outline:3px solid var(--c); }
   #msg { text-align:center; min-height:1.5rem; font-weight:600; }
   footer { margin-top:auto; padding:1rem 1.5rem; text-align:center; font-size:.8rem; color:var(--soft); }
+  #wait { font-weight:700; font-size:1.15rem; margin:0 0 1rem; }
 </style>
 </head>
 <body>
@@ -38,6 +39,7 @@
   <section id="panel" aria-live="polite">
     <p id="now">Checking…</p>
     <p id="when">&nbsp;</p>
+    <p id="wait"></p>
     <div id="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </section>
   <h2>In line now? Tap what you see</h2>
@@ -48,16 +50,20 @@
     <button class="over50" data-size="over50">Very long<small>More than 50</small></button>
   </div>
   <p id="msg" role="status"></p>
-  <footer>Unofficial student project, not run by UT Dallas. Reports come from students and aren’t verified.</footer>
+  <footer>Unofficial student project, not run by UT Dallas. Reports come from students and aren’t verified. Wait times are estimates, not measurements.</footer>
 </main>
 <script>
 const levels = { none:["No line","none",1], under20:["Short line","under20",2],
                  "20to50":["Long line","q20to50",3], over50:["Very long line","over50",4] };
 const $ = id => document.getElementById(id);
+// Assumes all 300 seats are full and an exam takes 60 to 90 minutes: 3.3 to 5 people get in per minute.
+const waits = { none:"No wait expected", under20:"Rough wait: under 6 minutes",
+                "20to50":"Rough wait: 4 to 15 minutes", over50:"Rough wait: 10 minutes or more" };
 function show(title, note, cls, bars) {
   $("now").textContent = title;
   $("when").textContent = note;
   $("panel").className = cls;
+  $("wait").textContent = "";
   [...$("meter").children].forEach((bar, i) => bar.className = i < bars ? "on" : "");
 }
 async function load() {
@@ -75,6 +81,7 @@ async function load() {
     const [title, cls, bars] = levels[s.size];
     const ago = s.minutes_ago ? `${s.minutes_ago} min ago` : "just now";
     show(title, `${s.counts[s.size]} of ${s.total} recent reports, latest ${ago}`, cls, bars);
+    $("wait").textContent = waits[s.size];
   } catch { show("Can’t load", "Refresh to try again.", "", 0); }
 }
 document.querySelectorAll("button").forEach(b => b.onclick = async () => {
