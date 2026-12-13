@@ -11,19 +11,39 @@ public class LineController {
     private static final long FRESH = Duration.ofMinutes(20).toMillis();
     private static final long COOLDOWN = Duration.ofMinutes(2).toMillis();
 
-    private final Map<String, Long> lastByUser = new HashMap<>();
-    private String latestSize;
-    private long latestAt;
-
     record Report(String size) {}
+    record Entry(String size, long at) {}
+
+    // one entry per browser: a new report replaces that person's old one
+    private final Map<String, Entry> reports = new HashMap<>();
 
     @GetMapping("/status")
     public synchronized Map<String, Object> status() {
-        long age = System.currentTimeMillis() - latestAt;
-        if (latestSize == null || age > FRESH) {
-            return Collections.singletonMap("size", null);
+        long now = System.currentTimeMillis();
+        reports.values().removeIf(e -> now - e.at() > FRESH);
+
+        Map<String, Integer> counts = new HashMap<>();
+        Map<String, Long> newest = new HashMap<>();
+        for (Entry e : reports.values()) {
+            counts.merge(e.size(), 1, Integer::sum);
+            newest.merge(e.size(), e.at(), Math::max);
         }
-        return Map.of("size", latestSize, "minutes_ago", age / 60_000);
+
+        // most reports wins; a tie goes to the more recent one
+        String best = null;
+        for (String size : counts.keySet()) {
+            if (best == null || counts.get(size) > counts.get(best)
+                    || (counts.get(size).equals(counts.get(best)) && newest.get(size) > newest.get(best))) {
+                best = size;
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("size", best);
+        result.put("counts", counts);
+        result.put("total", reports.size());
+        if (best != null) result.put("minutes_ago", (now - newest.get(best)) / 60_000);
+        return result;
     }
 
     @PostMapping("/report")
@@ -36,12 +56,11 @@ public class LineController {
         if (who == null) who = UUID.randomUUID().toString();
 
         long now = System.currentTimeMillis();
-        if (now - lastByUser.getOrDefault(who, 0L) < COOLDOWN) {
+        Entry last = reports.get(who);
+        if (last != null && now - last.at() < COOLDOWN) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         }
-        lastByUser.put(who, now);
-        latestSize = report.size();
-        latestAt = now;
+        reports.put(who, new Entry(report.size(), now));
 
         ResponseCookie cookie = ResponseCookie.from("who", who)
                 .maxAge(Duration.ofDays(365)).path("/").httpOnly(true).sameSite("Lax").build();

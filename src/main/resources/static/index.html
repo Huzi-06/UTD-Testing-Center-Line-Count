@@ -65,9 +65,16 @@ async function load() {
     const res = await fetch("/status");
     if (!res.ok) throw new Error();
     const s = await res.json();
+    document.querySelectorAll("button").forEach(b => {
+      const small = b.querySelector("small");
+      small.dataset.text ??= small.textContent;
+      const n = s.counts[b.dataset.size] || 0;
+      small.textContent = small.dataset.text + (n ? ` (${n} ${n === 1 ? "report" : "reports"})` : "");
+    });
     if (!s.size) return show("No recent data", "No reports in the last 20 minutes.", "", 0);
     const [title, cls, bars] = levels[s.size];
-    show(title, s.minutes_ago ? `Reported ${s.minutes_ago} min ago` : "Reported just now", cls, bars);
+    const ago = s.minutes_ago ? `${s.minutes_ago} min ago` : "just now";
+    show(title, `${s.counts[s.size]} of ${s.total} recent reports, latest ${ago}`, cls, bars);
   } catch { show("Can’t load", "Refresh to try again.", "", 0); }
 }
 document.querySelectorAll("button").forEach(b => b.onclick = async () => {
