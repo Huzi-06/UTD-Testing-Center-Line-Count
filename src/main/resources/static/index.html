@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing Center line (unofficial)</title>
+<style>
+  :root { --bg:#fff; --ink:#111a2e; --soft:#586074; --tile:#f0f2f7; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141722; --ink:#f2f3f8; --soft:#a7adc0; --tile:#222737; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; }
+  main { max-width:27rem; margin:auto; min-height:100vh; display:flex; flex-direction:column; }
+  h1 { order:-2; margin:0; padding:1.25rem; font-size:1rem; text-align:center; background:#47506b; color:#fff; }
+  :where(#panel) { --c:#47506b; }
+  .none { --c:#14784a; } .under20 { --c:#80620a; } .q20to50 { --c:#b04f06; } .over50 { --c:#b3233a; }
+  main:has(#panel.none) h1 { background:#14784a; } main:has(#panel.under20) h1 { background:#80620a; }
+  main:has(#panel.q20to50) h1 { background:#b04f06; } main:has(#panel.over50) h1 { background:#b3233a; }
+  #panel { order:-1; background:var(--c); color:#fff; text-align:center; padding:2rem 1.25rem 2.5rem; border-radius:0 0 2.5rem 2.5rem; }
+  #now { font-size:3.5rem; font-weight:900; line-height:1; margin:0; }
+  #when { margin:.75rem 0 1.5rem; }
+  #meter { display:flex; justify-content:center; gap:.75rem; }
+  #meter span { width:1.1rem; height:1.1rem; border-radius:50%; border:2px solid #fff; }
+  #meter span.on { background:#fff; }
+  h2 { font-size:1.1rem; text-align:center; margin:1.75rem 1rem 1rem; }
+  .choices { display:flex; flex-direction:column; gap:.6rem; padding:0 1.25rem; }
+  button { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1.1rem 1.5rem; border:0;
+           border-radius:3rem; background:var(--tile); color:inherit; font:700 1.05rem system-ui,sans-serif; cursor:pointer; }
+  button::before { content:""; width:1rem; height:1rem; border-radius:50%; background:var(--c); flex:none; }
+  button small { margin-left:auto; font-weight:400; color:var(--soft); }
+  button:focus-visible, button:hover { outline:3px solid var(--c); }
+  #msg { text-align:center; min-height:1.5rem; font-weight:600; }
+  footer { margin-top:auto; padding:1rem 1.5rem; text-align:center; font-size:.8rem; color:var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <h1>UTD Testing Center line</h1>
+  <section id="panel" aria-live="polite">
+    <p id="now">Checking…</p>
+    <p id="when">&nbsp;</p>
+    <div id="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  </section>
+  <h2>In line now? Tap what you see</h2>
+  <div class="choices">
+    <button class="none" data-size="none">No line<small>Walk right in</small></button>
+    <button class="under20" data-size="under20">Short<small>Under 20 people</small></button>
+    <button class="q20to50" data-size="20to50">Long<small>20 to 50 people</small></button>
+    <button class="over50" data-size="over50">Very long<small>More than 50</small></button>
+  </div>
+  <p id="msg" role="status"></p>
+  <footer>Unofficial student project, not run by UT Dallas. Reports come from students and aren’t verified.</footer>
+</main>
+<script>
+const levels = { none:["No line","none",1], under20:["Short line","under20",2],
+                 "20to50":["Long line","q20to50",3], over50:["Very long line","over50",4] };
+const $ = id => document.getElementById(id);
+function show(title, note, cls, bars) {
+  $("now").textContent = title;
+  $("when").textContent = note;
+  $("panel").className = cls;
+  [...$("meter").children].forEach((bar, i) => bar.className = i < bars ? "on" : "");
+}
+async function load() {
+  try {
+    const res = await fetch("/status");
+    if (!res.ok) throw new Error();
+    const s = await res.json();
+    if (!s.size) return show("No recent data", "No reports in the last 20 minutes.", "", 0);
+    const [title, cls, bars] = levels[s.size];
+    show(title, s.minutes_ago ? `Reported ${s.minutes_ago} min ago` : "Reported just now", cls, bars);
+  } catch { show("Can’t load", "Refresh to try again.", "", 0); }
+}
+document.querySelectorAll("button").forEach(b => b.onclick = async () => {
+  try {
+    const res = await fetch("/report", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ size: b.dataset.size }) });
+    $("msg").textContent = res.ok ? "Thanks, your report is in."
+      : res.status === 429 ? "You just reported. Try again in 2 minutes." : "Report didn’t send.";
+    load();
+  } catch { $("msg").textContent = "Report didn’t send. Check your connection."; }
+});
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
