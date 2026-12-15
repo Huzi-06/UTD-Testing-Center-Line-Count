@@ -3,182 +3,411 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Testing Center line (unofficial)</title>
+<meta name="description" content="Student-reported line conditions at the UT Dallas Testing Center.">
+<title>UTDline | Testing Center line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&amp;display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#fff; --ink:#111a2e; --soft:#586074; --tile:#f0f2f7; color-scheme: light dark; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141722; --ink:#f2f3f8; --soft:#a7adc0; --tile:#222737; } }
+  :root {
+    --page:#F1F5F2;
+    --text:#12261D;
+    --muted:#4A5B52;
+    --green:#154734;
+    --divider:#D5DFD9;
+    --card:#fff;
+    --none:#2F7D4F;
+    --short:#B88400;
+    --short-bar:#E0A100;
+    --long:#C75A00;
+    --very-long:#A8202F;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,sans-serif; }
-  main { max-width:27rem; margin:auto; min-height:100vh; display:flex; flex-direction:column; }
-  h1 { order:-2; margin:0; padding:1.25rem; font-size:1rem; text-align:center; background:#47506b; color:#fff; }
-  :where(#panel) { --c:#47506b; }
-  .none { --c:#14784a; } .under20 { --c:#80620a; } .q20to50 { --c:#b04f06; } .over50 { --c:#b3233a; }
-  main:has(#panel.none) h1 { background:#14784a; } main:has(#panel.under20) h1 { background:#80620a; }
-  main:has(#panel.q20to50) h1 { background:#b04f06; } main:has(#panel.over50) h1 { background:#b3233a; }
-  #panel { order:-1; background:var(--c); color:#fff; text-align:center; padding:2rem 1.25rem 2.5rem; border-radius:0 0 2.5rem 2.5rem; }
-  #now { font-size:3.5rem; font-weight:900; line-height:1; margin:0; }
-  #when { margin:.75rem 0 1.5rem; }
-  #panel.closed { padding:1.5rem 1rem 1.75rem; }
-  #panel.closed #now { font-size:clamp(2rem,8vw,2.5rem); line-height:1.1; }
-  #panel.closed #when { margin:.6rem 0 0; }
-  #panel.closed #wait, #panel.closed #meter { display:none; }
-  #meter { display:flex; justify-content:center; gap:.75rem; }
-  #meter span { width:1.1rem; height:1.1rem; border-radius:50%; border:2px solid #fff; }
-  #meter span.on { background:#fff; }
-  h2 { font-size:1.1rem; text-align:center; margin:1.75rem 1rem 1rem; }
-  .choices { display:flex; flex-direction:column; gap:.6rem; padding:0 1.25rem; }
-  button { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:1.1rem 1.5rem; border:0;
-           border-radius:3rem; background:var(--tile); color:inherit; font:700 1.05rem system-ui,sans-serif; cursor:pointer; }
-  button::before { content:""; width:1rem; height:1rem; border-radius:50%; background:var(--c); flex:none; }
-  button small { margin-left:auto; font-weight:400; color:var(--soft); }
-  button:focus-visible, button:hover { outline:3px solid var(--c); }
-  #msg { text-align:center; min-height:1.5rem; font-weight:600; }
-  footer { margin: auto 1.25rem 0; padding: 1rem 0 1.5rem; border-top: 1px solid var(--tile);
-           text-align:left; font-size:.8rem; line-height:1.6; color:var(--soft); }
-  #wait { font-weight:700; font-size:1.15rem; margin:0 0 1rem; }
-  #hours { text-align:center; margin:1.25rem 1rem 0; color:var(--soft); }
-  #official-hours { text-align:center; margin:.35rem 1rem 0; font-size:.85rem; }
-  #official-hours a { color:var(--soft); text-underline-offset:.15rem; }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  #history { margin:1.5rem 1.25rem 2rem; padding-top:.25rem; border-top:1px solid var(--tile); }
-  #history h2 { margin:1.25rem 0 .25rem; text-align:left; }
-  #history-note { margin:.25rem 0 1rem; color:var(--soft); font-size:.85rem; }
-  .history-day { padding:.8rem 0; border-bottom:1px solid var(--tile); }
-  .history-day.upcoming { color:var(--soft); }
-  .history-heading { display:flex; justify-content:space-between; gap:1rem; font-weight:700; }
-  .history-summary { margin:.35rem 0 0; }
-  .history-breakdown { margin:.25rem 0 0; color:var(--soft); font-size:.85rem; }
+  body {
+    margin:0;
+    background:var(--page);
+    color:var(--text);
+    font:400 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;
+  }
+  button { font:inherit; }
+  .page {
+    max-width:1080px;
+    margin:0 auto;
+    padding:28px 20px;
+  }
+  .site-header {
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:4px 18px;
+    margin-bottom:24px;
+  }
+  .site-header h2 {
+    margin:0;
+    color:var(--green);
+    font-size:30px;
+    font-weight:800;
+    line-height:1.1;
+    letter-spacing:-.04em;
+  }
+  .site-header p {
+    margin:0;
+    color:var(--muted);
+    font-size:16px;
+  }
+  .layout {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-start;
+    gap:24px;
+  }
+  .left-column, .week-card {
+    flex:1 1 340px;
+    min-width:0;
+  }
+  .left-column { display:flex; flex-direction:column; gap:24px; }
+  .status-card {
+    display:flex;
+    flex-direction:column;
+    min-height:326px;
+    padding:32px;
+    border-radius:24px;
+    background:var(--green);
+    color:#fff;
+  }
+  .status-label {
+    margin:0 0 18px;
+    font-size:14px;
+    font-weight:600;
+  }
+  #now {
+    margin:0;
+    font-size:clamp(44px,13vw,64px);
+    font-weight:800;
+    line-height:1;
+    letter-spacing:-.055em;
+    overflow-wrap:break-word;
+  }
+  #detail { margin:14px 0 0; font-size:18px; font-weight:600; }
+  #when { margin:12px 0 0; color:#E2EFE7; font-size:14px; }
+  #when:empty, #wait:empty { display:none; }
+  #wait { margin:8px 0 0; color:#E2EFE7; font-size:14px; }
+  .status-hours {
+    margin-top:auto;
+    padding-top:22px;
+  }
+  #hours { margin:0; font-size:14px; font-weight:600; }
+  #official-hours { margin:6px 0 0; font-size:14px; }
+  #official-hours a { color:#fff; text-underline-offset:3px; }
+  .report-section h2, .week-card h2 {
+    margin:0 0 16px;
+    font-size:22px;
+    font-weight:800;
+    line-height:1.2;
+    letter-spacing:-.025em;
+  }
+  .choices {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  .choices button {
+    --level:var(--none);
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+    min-width:0;
+    min-height:96px;
+    padding:16px;
+    border:2px solid var(--level);
+    border-radius:16px;
+    background:var(--card);
+    color:var(--text);
+    text-align:left;
+    cursor:pointer;
+  }
+  .choices button[data-size="under20"] { --level:var(--short); }
+  .choices button[data-size="20to50"] { --level:var(--long); }
+  .choices button[data-size="over50"] { --level:var(--very-long); }
+  .choices button:hover:not(:disabled) { background:#FAFCFA; }
+  .choices button:focus-visible { outline:3px solid var(--green); outline-offset:3px; }
+  .choices button:disabled { opacity:.55; cursor:not-allowed; }
+  .choices button.saved { box-shadow:inset 0 0 0 2px var(--level); }
+  .choices button.saved .choice-title::after { content:" ✓"; color:var(--level); }
+  .choice-title { font-size:18px; font-weight:800; line-height:1.15; }
+  .choice-description { color:var(--muted); font-size:14px; line-height:1.2; }
+  .dots { display:flex; flex-wrap:wrap; gap:4px; max-width:56px; margin-top:auto; padding-top:7px; }
+  .dots i { width:7px; height:7px; border-radius:50%; background:var(--level); }
+  .report-count { margin-top:5px; color:var(--muted); font-size:12px; }
+  .report-count:empty { display:none; }
+  #msg { min-height:21px; margin:12px 0 0; font-size:14px; font-weight:600; }
+  #msg.error { color:var(--very-long); }
+  #msg.success { color:var(--none); }
+  .week-card {
+    padding:24px;
+    border:1px solid var(--divider);
+    border-radius:20px;
+    background:var(--card);
+  }
+  .week-card h2 { margin-bottom:5px; }
+  .week-note { margin:0 0 18px; color:var(--muted); font-size:14px; }
+  .history-day { padding:17px 0; border-top:1px solid var(--divider); }
+  .history-heading { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
+  .history-date { font-weight:800; }
+  .history-total { color:var(--muted); font-size:14px; white-space:nowrap; }
+  .history-empty { margin:7px 0 0; color:var(--muted); font-size:14px; }
+  .history-bar {
+    display:flex;
+    gap:2px;
+    overflow:hidden;
+    width:100%;
+    height:28px;
+    margin-top:11px;
+    border-radius:8px;
+    background:var(--page);
+  }
+  .history-bar span { min-width:0; height:100%; }
+  .history-bar .none { background:var(--none); }
+  .history-bar .short { background:var(--short-bar); }
+  .history-bar .long { background:var(--long); }
+  .history-bar .very-long { background:var(--very-long); }
+  .history-legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:10px; }
+  .history-legend span { display:inline-flex; align-items:center; gap:5px; color:var(--muted); font-size:12px; white-space:nowrap; }
+  .legend-dot { width:8px; height:8px; border-radius:50%; background:var(--dot); }
+  footer { margin-top:24px; color:var(--muted); font-size:13px; }
+  @media (max-width:380px) {
+    .status-card { padding:28px; }
+    .choices button { padding:14px; }
+    .week-card { padding:20px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>UTD Testing Center line</h1>
-  <section id="panel" aria-live="polite">
-    <p id="now">Checking…</p>
-    <p id="when">&nbsp;</p>
-    <p id="wait"></p>
-    <div id="meter" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-  </section>
-  <p id="hours">Today’s hours: Checking…</p>
-  <p id="official-hours"><a href="https://teachinginnovation.utdallas.edu/students/testing/">View official Testing Center hours</a></p>
-  <h2 id="prompt">Checking reporting hours…</h2>
-  <div class="choices">
-    <button class="none" data-size="none" disabled>No line<small>Walk right in</small></button>
-    <button class="under20" data-size="under20" disabled>Short<small>Under 20 people</small></button>
-    <button class="q20to50" data-size="20to50" disabled>Long<small>20 to 50 people</small></button>
-    <button class="over50" data-size="over50" disabled>Very long<small>More than 50</small></button>
-  </div>
-  <p id="msg" role="status"></p>
-  <section id="history" aria-labelledby="history-title">
-    <h2 id="history-title">This week</h2>
-    <p id="history-note">Monday through Sunday, Central Time. Counts show one current report per browser per day; the most reported line is not a measured wait time.</p>
-    <div id="history-list">Loading history…</div>
-  </section>
-  <footer>This is an independent student project and is not affiliated with or operated by UT Dallas. Line reports are submitted by students and have not been independently verified. Wait times are estimates and may differ from actual conditions.</footer>
-</main>
+<div class="page">
+  <header class="site-header">
+    <h2>UTDline</h2>
+    <p>Testing Center line, reported by students</p>
+  </header>
+
+  <main class="layout">
+    <div class="left-column">
+      <section id="panel" class="status-card" aria-live="polite">
+        <p id="status-label" class="status-label">Current line</p>
+        <h1 id="now">Checking…</h1>
+        <p id="detail">Loading the latest report</p>
+        <p id="when"></p>
+        <p id="wait"></p>
+        <div class="status-hours">
+          <p id="hours">Today’s hours: Checking…</p>
+          <p id="official-hours"><a href="https://teachinginnovation.utdallas.edu/students/testing/">Official hours</a></p>
+        </div>
+      </section>
+
+      <section class="report-section" aria-labelledby="prompt">
+        <h2 id="prompt">How long is the line? Tap to report</h2>
+        <div class="choices">
+          <button type="button" data-size="none" disabled>
+            <span class="choice-title">No line</span>
+            <span class="choice-description">Walk right in</span>
+            <span class="dots" data-dots="1" aria-hidden="true"></span>
+            <span class="report-count"></span>
+          </button>
+          <button type="button" data-size="under20" disabled>
+            <span class="choice-title">Short</span>
+            <span class="choice-description">Under 20 people</span>
+            <span class="dots" data-dots="3" aria-hidden="true"></span>
+            <span class="report-count"></span>
+          </button>
+          <button type="button" data-size="20to50" disabled>
+            <span class="choice-title">Long</span>
+            <span class="choice-description">20 to 50 people</span>
+            <span class="dots" data-dots="6" aria-hidden="true"></span>
+            <span class="report-count"></span>
+          </button>
+          <button type="button" data-size="over50" disabled>
+            <span class="choice-title">Very long</span>
+            <span class="choice-description">More than 50</span>
+            <span class="dots" data-dots="10" aria-hidden="true"></span>
+            <span class="report-count"></span>
+          </button>
+        </div>
+        <p id="msg" role="status"></p>
+      </section>
+    </div>
+
+    <section class="week-card" aria-labelledby="history-title">
+      <h2 id="history-title">This week</h2>
+      <p class="week-note">Monday to Sunday · Central Time</p>
+      <div id="history-list">Loading history…</div>
+    </section>
+  </main>
+
+  <footer>UTDline is an independent student project and is not affiliated with or operated by UT Dallas. Student reports are unverified. Wait times are estimates and may differ from actual conditions.</footer>
+</div>
 <script>
-const levels = { none:["No line","none",1], under20:["Short line","under20",2],
-                 "20to50":["Long line","q20to50",3], over50:["Very long line","over50",4] };
-const sizeNames = { none:"No line", under20:"Short", "20to50":"Long", over50:"Very long" };
-const sizeOrder = ["none", "under20", "20to50", "over50"];
 const $ = id => document.getElementById(id);
-// Assumes all 300 seats are full and an exam takes 60 to 90 minutes: 3.3 to 5 people get in per minute.
-const waits = { none:"No wait expected", under20:"Rough wait: under 6 minutes",
-                "20to50":"Rough wait: 4 to 15 minutes", over50:"Rough wait: 10 minutes or more" };
+const sizes = ["none", "under20", "20to50", "over50"];
+const levels = {
+  none: { name:"No line", description:"Walk right in", bar:"none", color:"#2F7D4F", wait:"No wait expected" },
+  under20: { name:"Short", description:"Under 20 people", bar:"short", color:"#E0A100", wait:"Rough wait: under 6 minutes" },
+  "20to50": { name:"Long", description:"20 to 50 people", bar:"long", color:"#C75A00", wait:"Rough wait: 4 to 15 minutes" },
+  over50: { name:"Very long", description:"More than 50", bar:"very-long", color:"#A8202F", wait:"Rough wait: 10 minutes or more" }
+};
+const buttons = [...document.querySelectorAll(".choices button")];
+const dayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday:"long", month:"short", day:"numeric", timeZone:"UTC"
+});
+
+document.querySelectorAll(".dots").forEach(group => {
+  for (let i = 0; i < Number(group.dataset.dots); i++) group.append(document.createElement("i"));
+});
+
 function ageText(minutes) {
-  if (!minutes) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + " min ago";
   const hours = Math.floor(minutes / 60);
-  return `about ${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  return "about " + hours + " " + (hours === 1 ? "hour" : "hours") + " ago";
 }
-function show(title, note, cls, bars) {
+
+function setStatus(label, title, detail, when = "", wait = "") {
+  $("status-label").textContent = label;
   $("now").textContent = title;
-  $("when").textContent = note;
-  $("panel").className = cls;
-  $("wait").textContent = "";
-  [...$("meter").children].forEach((bar, i) => bar.className = i < bars ? "on" : "");
+  $("detail").textContent = detail;
+  $("when").textContent = when;
+  $("wait").textContent = wait;
 }
+
 function renderHistory(days) {
   const list = $("history-list");
   list.replaceChildren();
+  if (!days.length) {
+    list.textContent = "No weekly data available.";
+    return;
+  }
   for (const day of days) {
     const card = document.createElement("article");
     card.className = "history-day";
-    if (day.upcoming) card.classList.add("upcoming");
     const heading = document.createElement("div");
     heading.className = "history-heading";
     const date = document.createElement("span");
-    date.textContent = new Intl.DateTimeFormat("en-US", {
-      weekday:"long", month:"short", day:"numeric", timeZone:"UTC"
-    }).format(new Date(`${day.day}T12:00:00Z`));
+    date.className = "history-date";
+    date.textContent = dayFormat.format(new Date(day.day + "T12:00:00Z"));
     const total = document.createElement("span");
-    total.textContent = day.upcoming ? "Upcoming" : `${day.total} ${day.total === 1 ? "report" : "reports"}`;
+    total.className = "history-total";
+    total.textContent = day.upcoming ? "Upcoming" : day.total + " " + (day.total === 1 ? "report" : "reports");
     heading.append(date, total);
     card.append(heading);
-    if (day.upcoming) {
+
+    if (day.upcoming || !day.total) {
+      if (!day.upcoming) {
+        const empty = document.createElement("p");
+        empty.className = "history-empty";
+        empty.textContent = "No reports";
+        card.append(empty);
+      }
       list.append(card);
       continue;
     }
-    const summary = document.createElement("p");
-    summary.className = "history-summary";
-    if (day.total) {
-      const highest = Math.max(...sizeOrder.map(size => day.counts[size] || 0));
-      const leaders = sizeOrder.filter(size => day.counts[size] === highest).map(size => sizeNames[size]);
-      summary.textContent = `Most reported: ${leaders.join(" / ")}`;
-      const breakdown = document.createElement("p");
-      breakdown.className = "history-breakdown";
-      breakdown.textContent = sizeOrder.map(size => `${sizeNames[size]} ${day.counts[size] || 0}`).join(" · ");
-      card.append(summary, breakdown);
-    } else {
-      summary.textContent = "No reports";
-      card.append(summary);
+
+    const bar = document.createElement("div");
+    bar.className = "history-bar";
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", sizes.map(size => levels[size].name + ": " + (day.counts[size] || 0)).join(", "));
+    const legend = document.createElement("div");
+    legend.className = "history-legend";
+    for (const size of sizes) {
+      const count = day.counts[size] || 0;
+      if (count) {
+        const segment = document.createElement("span");
+        segment.className = levels[size].bar;
+        segment.style.flex = count + " 1 0";
+        bar.append(segment);
+      }
+      const item = document.createElement("span");
+      const dot = document.createElement("i");
+      dot.className = "legend-dot";
+      dot.style.setProperty("--dot", levels[size].color);
+      item.append(dot, document.createTextNode(levels[size].name + " " + count));
+      legend.append(item);
     }
+    card.append(bar, legend);
     list.append(card);
   }
 }
+
 async function load() {
   try {
-    const res = await fetch("/status");
-    if (!res.ok) throw new Error();
-    const s = await res.json();
-    renderHistory(s.history || []);
-    $("hours").textContent = `Today’s hours: ${s.today_hours}`;
-    $("prompt").textContent = s.open ? "In line now? Tap what you see" : "Reporting is closed";
-    document.querySelectorAll("button").forEach(b => b.disabled = !s.open);
-    document.querySelectorAll("button").forEach(b => {
-      const small = b.querySelector("small");
-      small.dataset.text ??= small.textContent;
-      const n = s.counts[b.dataset.size] || 0;
-      small.textContent = small.dataset.text + (n ? ` (${n} ${n === 1 ? "report" : "reports"} today)` : "");
+    const response = await fetch("/status");
+    if (!response.ok) throw new Error("Status unavailable");
+    const status = await response.json();
+    renderHistory(status.history || []);
+    $("hours").textContent = "Today’s hours: " + status.today_hours;
+    $("prompt").textContent = status.open
+      ? "How long is the line? Tap to report"
+      : "Reporting opens with the center";
+    buttons.forEach(button => {
+      button.disabled = !status.open;
+      if (!status.open) button.classList.remove("saved");
+      const count = status.counts[button.dataset.size] || 0;
+      button.querySelector(".report-count").textContent = count ? count + " today" : "";
     });
-    if (!s.open) {
-      $("msg").textContent = "";
-      return show("Testing center closed", s.next_opening || "Check the official Testing Center hours.", "closed", 0);
+
+    if (!status.open) {
+      setStatus("Testing Center", "Closed now",
+        status.next_opening || "Check the official Testing Center hours.");
+      return;
     }
-    if (!s.size) return show("No reports yet today", "Be the first to report what you see.", "", 0);
-    const [title, cls, bars] = levels[s.size];
-    const ago = ageText(s.minutes_ago);
-    const note = `Reported ${ago} · ${s.total} ${s.total === 1 ? "report" : "reports"} today`
-      + (s.minutes_ago >= 60 ? " · May be outdated" : "");
-    show(title, note, cls, bars);
-    $("wait").textContent = waits[s.size];
+    if (!status.size) {
+      setStatus("Current line", "No reports yet", "Be the first to report");
+      return;
+    }
+    const level = levels[status.size];
+    const hasAge = typeof status.minutes_ago === "number";
+    const reports = status.total + " " + (status.total === 1 ? "report" : "reports") + " today";
+    const when = hasAge
+      ? "Reported " + ageText(status.minutes_ago) + " · " + reports
+        + (status.minutes_ago >= 60 ? " · May be outdated" : "")
+      : reports;
+    setStatus("Current line", level.name, level.description, when, level.wait);
   } catch {
     $("history-list").textContent = "History unavailable. Refresh to try again.";
     $("prompt").textContent = "Reporting unavailable";
-    document.querySelectorAll("button").forEach(b => b.disabled = true);
-    show("Can’t load", "Refresh to try again.", "", 0);
+    buttons.forEach(button => button.disabled = true);
+    setStatus("Current line", "Can’t load", "Refresh to try again.");
   }
 }
-document.querySelectorAll("button").forEach(b => b.onclick = async () => {
+
+function setMessage(message, error) {
+  $("msg").textContent = message;
+  $("msg").className = error ? "error" : "success";
+}
+
+buttons.forEach(button => button.addEventListener("click", async () => {
+  buttons.forEach(other => other.classList.remove("saved"));
+  const size = button.dataset.size;
   try {
-    const res = await fetch("/report", { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ size: b.dataset.size }) });
-    $("msg").textContent = res.ok ? "Thanks, your report is in."
-      : res.status === 403 ? "The testing center is closed. Reporting will reopen during center hours."
-      : res.status === 429 ? "You just reported. Try again in 15 seconds." : "Report didn’t send.";
-    load();
-  } catch { $("msg").textContent = "Report didn’t send. Check your connection."; }
-});
+    const response = await fetch("/report", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ size })
+    });
+    if (response.ok) {
+      button.classList.add("saved");
+      setMessage("Saved: " + levels[size].name + " report.", false);
+    } else if (response.status === 403) {
+      setMessage("The Testing Center is closed. Reporting will reopen during center hours.", true);
+    } else if (response.status === 429) {
+      setMessage("You just reported. Try again in 15 seconds.", true);
+    } else {
+      setMessage("Report didn’t send. Please try again.", true);
+    }
+    await load();
+  } catch {
+    setMessage("Report didn’t send. Check your connection.", true);
+  }
+}));
+
 load();
 setInterval(load, 30000);
 </script>
