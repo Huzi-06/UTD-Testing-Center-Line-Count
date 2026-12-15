@@ -40,6 +40,14 @@
   #official-hours { text-align:center; margin:.35rem 1rem 0; font-size:.85rem; }
   #official-hours a { color:var(--soft); text-underline-offset:.15rem; }
   button:disabled { opacity:.5; cursor:not-allowed; }
+  #history { margin:1.5rem 1.25rem 2rem; padding-top:.25rem; border-top:1px solid var(--tile); }
+  #history h2 { margin:1.25rem 0 .25rem; text-align:left; }
+  #history-note { margin:.25rem 0 1rem; color:var(--soft); font-size:.85rem; }
+  .history-day { padding:.8rem 0; border-bottom:1px solid var(--tile); }
+  .history-day.upcoming { color:var(--soft); }
+  .history-heading { display:flex; justify-content:space-between; gap:1rem; font-weight:700; }
+  .history-summary { margin:.35rem 0 0; }
+  .history-breakdown { margin:.25rem 0 0; color:var(--soft); font-size:.85rem; }
 </style>
 </head>
 <body>
@@ -61,11 +69,18 @@
     <button class="over50" data-size="over50" disabled>Very long<small>More than 50</small></button>
   </div>
   <p id="msg" role="status"></p>
+  <section id="history" aria-labelledby="history-title">
+    <h2 id="history-title">This week</h2>
+    <p id="history-note">Monday through Sunday, Central Time. Counts show one current report per browser per day; the most reported line is not a measured wait time.</p>
+    <div id="history-list">Loading history…</div>
+  </section>
   <footer>This is an independent student project and is not affiliated with or operated by UT Dallas. Line reports are submitted by students and have not been independently verified. Wait times are estimates and may differ from actual conditions.</footer>
 </main>
 <script>
 const levels = { none:["No line","none",1], under20:["Short line","under20",2],
                  "20to50":["Long line","q20to50",3], over50:["Very long line","over50",4] };
+const sizeNames = { none:"No line", under20:"Short", "20to50":"Long", over50:"Very long" };
+const sizeOrder = ["none", "under20", "20to50", "over50"];
 const $ = id => document.getElementById(id);
 // Assumes all 300 seats are full and an exam takes 60 to 90 minutes: 3.3 to 5 people get in per minute.
 const waits = { none:"No wait expected", under20:"Rough wait: under 6 minutes",
@@ -83,11 +98,50 @@ function show(title, note, cls, bars) {
   $("wait").textContent = "";
   [...$("meter").children].forEach((bar, i) => bar.className = i < bars ? "on" : "");
 }
+function renderHistory(days) {
+  const list = $("history-list");
+  list.replaceChildren();
+  for (const day of days) {
+    const card = document.createElement("article");
+    card.className = "history-day";
+    if (day.upcoming) card.classList.add("upcoming");
+    const heading = document.createElement("div");
+    heading.className = "history-heading";
+    const date = document.createElement("span");
+    date.textContent = new Intl.DateTimeFormat("en-US", {
+      weekday:"long", month:"short", day:"numeric", timeZone:"UTC"
+    }).format(new Date(`${day.day}T12:00:00Z`));
+    const total = document.createElement("span");
+    total.textContent = day.upcoming ? "Upcoming" : `${day.total} ${day.total === 1 ? "report" : "reports"}`;
+    heading.append(date, total);
+    card.append(heading);
+    if (day.upcoming) {
+      list.append(card);
+      continue;
+    }
+    const summary = document.createElement("p");
+    summary.className = "history-summary";
+    if (day.total) {
+      const highest = Math.max(...sizeOrder.map(size => day.counts[size] || 0));
+      const leaders = sizeOrder.filter(size => day.counts[size] === highest).map(size => sizeNames[size]);
+      summary.textContent = `Most reported: ${leaders.join(" / ")}`;
+      const breakdown = document.createElement("p");
+      breakdown.className = "history-breakdown";
+      breakdown.textContent = sizeOrder.map(size => `${sizeNames[size]} ${day.counts[size] || 0}`).join(" · ");
+      card.append(summary, breakdown);
+    } else {
+      summary.textContent = "No reports";
+      card.append(summary);
+    }
+    list.append(card);
+  }
+}
 async function load() {
   try {
     const res = await fetch("/status");
     if (!res.ok) throw new Error();
     const s = await res.json();
+    renderHistory(s.history || []);
     $("hours").textContent = `Today’s hours: ${s.today_hours}`;
     $("prompt").textContent = s.open ? "In line now? Tap what you see" : "Reporting is closed";
     document.querySelectorAll("button").forEach(b => b.disabled = !s.open);
@@ -109,6 +163,7 @@ async function load() {
     show(title, note, cls, bars);
     $("wait").textContent = waits[s.size];
   } catch {
+    $("history-list").textContent = "History unavailable. Refresh to try again.";
     $("prompt").textContent = "Reporting unavailable";
     document.querySelectorAll("button").forEach(b => b.disabled = true);
     show("Can’t load", "Refresh to try again.", "", 0);

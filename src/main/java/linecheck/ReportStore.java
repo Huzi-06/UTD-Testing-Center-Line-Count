@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class ReportStore {
     record Entry(String size, long at) {}
+    record DayCount(LocalDate day, String size, int count) {}
 
     private final JdbcTemplate jdbc;
 
@@ -37,6 +38,17 @@ class ReportStore {
                 ORDER BY reported_at DESC, browser_id ASC
                 """, (rs, row) -> new Entry(rs.getString(1), rs.getLong(2)),
                 Date.valueOf(day), now);
+    }
+
+    List<DayCount> countsByDay(LocalDate firstDay, LocalDate lastDay) {
+        return jdbc.query("""
+                SELECT report_day, size, COUNT(*) FROM line_reports
+                WHERE report_day BETWEEN ? AND ?
+                GROUP BY report_day, size
+                ORDER BY report_day DESC, size ASC
+                """, (rs, row) -> new DayCount(
+                        rs.getDate(1).toLocalDate(), rs.getString(2), rs.getInt(3)),
+                Date.valueOf(firstDay), Date.valueOf(lastDay));
     }
 
     Long lastReportAt(LocalDate day, String browserId) {

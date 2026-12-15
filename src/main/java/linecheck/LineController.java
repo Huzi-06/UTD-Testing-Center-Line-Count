@@ -2,7 +2,10 @@ package linecheck;
 
 import java.time.Duration;
 import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,8 +15,10 @@ import org.springframework.web.bind.annotation.*;
 public class LineController {
     private static final Set<String> SIZES = Set.of("none", "under20", "20to50", "over50");
     private static final long COOLDOWN = Duration.ofSeconds(15).toMillis();
+    private static final int DAYS_IN_WEEK = 7;
 
     record Report(String size) {}
+    record DaySummary(LocalDate day, int total, Map<String, Integer> counts, boolean upcoming) {}
 
     private final ReportStore reports;
     private final Clock clock;
@@ -28,13 +33,19 @@ public class LineController {
         return ZonedDateTime.now(clock.withZone(Hours.ZONE));
     }
 
+    private LocalDate firstRetainedDay(LocalDate today) {
+        return today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
     @GetMapping("/status")
     public synchronized Map<String, Object> status() {
         ZonedDateTime current = currentTime();
-        reports.deleteBefore(current.toLocalDate());
+        LocalDate today = current.toLocalDate();
+        LocalDate firstDay = firstRetainedDay(today);
+        reports.deleteBefore(firstDay);
         long now = current.toInstant().toEpochMilli();
         List<ReportStore.Entry> todayReports = Hours.isOpen(current)
-                ? reports.forDay(current.toLocalDate(), now) : List.of();
+                ? reports.forDay(today, now) : List.of();
 
         Map<String, Integer> counts = new HashMap<>();
         for (ReportStore.Entry e : todayReports) {
@@ -49,7 +60,20 @@ public class LineController {
         result.put("counts", counts);
         result.put("total", todayReports.size());
         result.put("open", Hours.isOpen(current));
-        result.put("today_hours", Hours.display(current.toLocalDate()));
+        result.put("today_hours", Hours.display(today));
+        Map<LocalDate, Map<String, Integer>> countsByDay = new HashMap<>();
+        for (ReportStore.DayCount count : reports.countsByDay(firstDay, today)) {
+            countsByDay.computeIfAbsent(count.day(), ignored -> new HashMap<>())
+                    .put(count.size(), count.count());
+        }
+        List<DaySummary> history = new ArrayList<>();
+        for (int dayOfWeek = 0; dayOfWeek < DAYS_IN_WEEK; dayOfWeek++) {
+            LocalDate day = firstDay.plusDays(dayOfWeek);
+            Map<String, Integer> dayCounts = countsByDay.getOrDefault(day, Map.of());
+            int total = dayCounts.values().stream().mapToInt(Integer::intValue).sum();
+            history.add(new DaySummary(day, total, dayCounts, day.isAfter(today)));
+        }
+        result.put("history", history);
         if (!Hours.isOpen(current)) result.put("next_opening", Hours.nextOpeningDisplay(current));
         if (best != null) result.put("minutes_ago", (now - todayReports.getFirst().at()) / 60_000);
         return result;
@@ -60,7 +84,7 @@ public class LineController {
             @RequestBody Report report,
             @CookieValue(name = "who", required = false) String who) {
         ZonedDateTime current = currentTime();
-        reports.deleteBefore(current.toLocalDate());
+        reports.deleteBefore(firstRetainedDay(current.toLocalDate()));
         if (!Hours.isOpen(current)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
